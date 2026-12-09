@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#111418">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Cucina">
+  <title>Cucina</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="apple-touch-icon" href="icons/icon-180.png">
+  <link rel="icon" type="image/png" href="icons/icon-192.png">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="top">
+    <h1 id="title">Oggi</h1>
+    <div class="top-actions">
+      <span id="status" class="status" aria-live="polite"></span>
+      <button id="open-settings" class="gear" aria-label="Impostazioni">⚙︎</button>
+    </div>
+  </header>
+
+  <main>
+    <section id="view-oggi" class="view">
+      <div id="day-chips" class="chips"></div>
+      <div id="day-banner"></div>
+      <div id="day-meals"></div>
+    </section>
+
+    <section id="view-settimana" class="view" hidden>
+      <div id="week"></div>
+    </section>
+
+    <section id="view-spesa" class="view" hidden>
+      <div class="progress">
+        <span id="shop-progress"></span>
+        <label class="toggle"><input type="checkbox" id="hide-done"><span>Nascondi presi</span></label>
+      </div>
+      <div id="shop"></div>
+    </section>
+
+    <section id="view-cucina" class="view" hidden>
+      <div id="prep-intro" class="muted"></div>
+      <div id="preps"></div>
+    </section>
+
+    <section id="view-settings" class="view" hidden>
+      <div class="card">
+        <p class="muted">Incolla l'indirizzo dello script Google della Cucina e la sua chiave segreta. Restano solo su questo telefono.</p>
+        <label class="field"><span>Indirizzo dello script</span><input type="url" id="cfg-url" placeholder="https://script.google.com/macros/s/…/exec" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false"></label>
+        <label class="field"><span>Chiave segreta</span><input type="text" id="cfg-token" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false"></label>
+        <button id="save-cfg" class="primary">Salva e prova</button>
+        <button id="reload" class="primary" style="background:#232a33;color:var(--text)">Ricarica i dati dal foglio</button>
+        <p id="queue-info" class="muted"></p>
+      </div>
+    </section>
+  </main>
+
+  <nav class="tabs">
+    <button data-view="oggi" class="active">Oggi</button>
+    <button data-view="settimana">Settimana</button>
+    <button data-view="spesa">Spesa</button>
+    <button data-view="cucina">Cucina</button>
+  </nav>
+
+  <script src="app.js"></script>
+</body>
+</html>
