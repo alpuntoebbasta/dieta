@@ -9,13 +9,15 @@ const MEALS = [
   { key: 'spuntino2', label: 'Spuntino pomeriggio' },
   { key: 'cena', label: 'Cena' }
 ];
-const TITLES = { oggi: 'Oggi', settimana: 'Settimana', spesa: 'Spesa', cucina: 'Cucina', settings: 'Impostazioni' };
+const TITLES = { oggi: 'Oggi', settimana: 'Settimana', spesa: 'Spesa', cucina: 'Cucina', ricette: 'Ricette', settings: 'Impostazioni' };
+const FILTERS = ['Tutte', 'Pranzo/Cena', 'Colazione', 'Spuntino', 'Congelabili'];
 
 const state = {
   cfg: loadJSON('cfg', { url: '', token: '' }),
   data: loadJSON('data', null),
   day: null,
-  view: 'oggi'
+  view: 'oggi',
+  filter: 'Tutte'
 };
 
 const $ = (sel, root = document) => root.querySelector(sel);
@@ -289,7 +291,8 @@ function renderCucina() {
     el.innerHTML = `<div class="prep-head">
         <div class="prep-num">${i + 1}</div>
         <div class="prep-title"><h2>${esc(r.nome)}</h2>
-          <div class="meta">${p.porzioni} ${p.porzioni === 1 ? 'porzione' : 'porzioni'} (${p.giorni.join(', ')}) · ${storage}${r.tempo ? ` · ${r.tempo} min` : ''}</div></div>
+          <div class="meta">${p.porzioni} ${p.porzioni === 1 ? 'porzione' : 'porzioni'} (${p.giorni.join(', ')}) · ${storage}${r.tempo ? ` · ${r.tempo} min` : ''}</div>
+          <div class="meta">${conservation(r)}</div></div>
         <input type="checkbox" class="prep-done" aria-label="Fatto" ${done[r.nome] ? 'checked' : ''}>
       </div>
       ${p.troppo.length ? `<div class="warn">Si conserva ${r.frigo} giorni in frigo: la porzione di ${p.troppo.join(' e ')} preparala la sera prima.</div>` : ''}
@@ -305,6 +308,62 @@ function renderCucina() {
   });
 }
 
+// ---------- Ricette ----------
+
+function conservation(r) {
+  const frigo = r.frigo != null ? `Frigo: ${r.frigo} ${r.frigo === 1 ? 'giorno' : 'giorni'}` : 'Da preparare al momento';
+  return `${frigo} · ${r.congelabile ? 'Congelabile' : 'Non congelabile'}`;
+}
+
+function renderRicette() {
+  const chips = $('#recipe-filters');
+  chips.innerHTML = '';
+  FILTERS.forEach((f) => {
+    const b = document.createElement('button');
+    b.className = 'chip' + (f === state.filter ? ' active' : '');
+    b.textContent = f === 'Pranzo/Cena' ? 'Pranzi e cene' : f === 'Spuntino' ? 'Spuntini' : f;
+    b.addEventListener('click', () => { state.filter = f; renderRicette(); });
+    chips.appendChild(b);
+  });
+
+  const q = $('#recipe-search').value.trim().toLowerCase();
+  const inMenu = new Set();
+  state.data.menu.forEach((d) => MEALS.forEach((m) => inMenu.add(d[m.key])));
+  const list = state.data.ricette.filter((r) => {
+    if (state.filter === 'Congelabili' && !r.congelabile) return false;
+    if (!['Tutte', 'Congelabili'].includes(state.filter) && r.pasto !== state.filter) return false;
+    if (q && !(r.nome + ' ' + r.ingredienti + ' ' + r.proteina).toLowerCase().includes(q)) return false;
+    return true;
+  });
+
+  const box = $('#recipes');
+  box.innerHTML = list.length ? '' : '<p class="muted">Nessuna ricetta trovata.</p>';
+  list.forEach((r) => {
+    const el = document.createElement('details');
+    el.className = 'card meal';
+    const tags = [
+      inMenu.has(r.nome) ? '<span class="tag on">In menu</span>' : '',
+      r.congelabile ? '<span class="tag">Congelabile</span>' : '<span class="tag off">Non congelabile</span>',
+      r.voto != null ? `<span class="tag">Voto ${nice(r.voto)}</span>` : (r.provato ? '' : '<span class="tag off">Da provare</span>')
+    ].join('');
+    const ing = r.ingredienti.split(/,\s+/).map((x) => `<li>${esc(x)}</li>`).join('');
+    el.innerHTML = `<summary>
+        <div class="meal-label">${esc(r.pasto)}${r.proteina ? ' · ' + esc(r.proteina) : ''}</div>
+        <div class="meal-name">${esc(r.nome)}</div>
+        <div class="meal-macros">${nice(r.kcal)} kcal · ${nice(r.proteine)} g proteine${r.tempo ? ` · ${r.tempo} min` : ''}</div>
+        <div class="tags">${tags}</div>
+      </summary>
+      <div class="meal-body">
+        <h3>Ingredienti per 1 porzione</h3><ul>${ing}</ul>
+        <h3>Come si fa</h3><p>${esc(r.come)}</p>
+        <h3>Conservazione</h3><p>${conservation(r)}${r.congelabile ? '. Scongela in frigo la sera prima.' : '.'}</p>
+        ${r.note ? `<h3>Note</h3><p>${esc(r.note)}</p>` : ''}
+        ${r.costo != null ? `<h3>Costo stimato</h3><p>${nice(r.costo)} € a porzione</p>` : ''}
+      </div>`;
+    box.appendChild(el);
+  });
+}
+
 // ---------- navigazione e avvio ----------
 
 function render() {
@@ -313,6 +372,7 @@ function render() {
   if (state.view === 'settimana') renderSettimana();
   if (state.view === 'spesa') renderSpesa();
   if (state.view === 'cucina') renderCucina();
+  if (state.view === 'ricette') renderRicette();
 }
 
 function showView(name) {
@@ -327,6 +387,7 @@ function init() {
   document.querySelectorAll('.tabs button').forEach((b) => b.addEventListener('click', () => showView(b.dataset.view)));
   $('#open-settings').addEventListener('click', () => showView('settings'));
   $('#hide-done').addEventListener('change', renderSpesa);
+  $('#recipe-search').addEventListener('input', renderRicette);
   $('#reload').addEventListener('click', () => { loadData(); showView('oggi'); });
 
   $('#cfg-url').value = state.cfg.url;

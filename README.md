@@ -6,6 +6,7 @@ Web app per iPhone che legge il menu e la spesa dal Google Sheet "Ricettario Fit
 - **Settimana:** il menu da lunedì a venerdì. Tocca un giorno per aprirlo.
 - **Spesa:** la lista della settimana con le caselle da spuntare. Le spunte finiscono nella colonna Preso del foglio, anche se le metti senza rete (partono appena torna la connessione).
 - **Cucina:** le preparazioni del weekend in ordine, prima il forno e poi le cotture più lunghe. Per ogni piatto vedi le porzioni totali, quante vanno in frigo e quante in freezer, e gli ingredienti già moltiplicati. Se una porzione supera i giorni di conservazione, l'app ti dice di prepararla la sera prima.
+- **Ricette:** tutte le ricette del database, con ingredienti, procedimento, giorni in frigo, se si possono congelare, costo e voto. Si possono filtrare (pranzi e cene, colazioni, spuntini, congelabili) e cercare per nome o ingrediente.
 
 L'app legge solo quello che scrive l'attività programmata del sabato: menu, ricette e spesa si cambiano nel foglio, non qui.
 

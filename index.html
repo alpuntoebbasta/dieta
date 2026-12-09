@@ -47,6 +47,12 @@
       <div id="preps"></div>
     </section>
 
+    <section id="view-ricette" class="view" hidden>
+      <input type="search" id="recipe-search" class="search" placeholder="Cerca un piatto o un ingrediente" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false">
+      <div id="recipe-filters" class="chips"></div>
+      <div id="recipes"></div>
+    </section>
+
     <section id="view-settings" class="view" hidden>
       <div class="card">
         <p class="muted">Incolla l'indirizzo dello script Google della Cucina e la sua chiave segreta. Restano solo su questo telefono.</p>
@@ -64,6 +70,7 @@
     <button data-view="settimana">Settimana</button>
     <button data-view="spesa">Spesa</button>
     <button data-view="cucina">Cucina</button>
+    <button data-view="ricette">Ricette</button>
   </nav>
 
   <script src="app.js"></script>
