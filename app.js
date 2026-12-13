@@ -200,7 +200,7 @@ function renderSpesa() {
   const done = withBox.filter((x) => x.preso).length;
   $('#shop-progress').textContent = `${done} su ${withBox.length} presi`;
   const hide = $('#hide-done').checked;
-  const queued = new Set(loadJSON('queue', []).map((q) => q.row));
+  const queued = new Set(loadJSON('queue', []).filter((q) => q.action === 'toggleSpesa').map((q) => q.row));
   const box = $('#shop');
   box.innerHTML = '';
   items.forEach((it) => {
@@ -222,7 +222,7 @@ function renderSpesa() {
       saveJSON('data', state.data);
       const payload = { action: 'toggleSpesa', row: it.row, prodotto: it.prodotto, preso: it.preso, id: uid() };
       // Una spunta più recente sulla stessa riga sostituisce quella in coda.
-      const q = loadJSON('queue', []).filter((x) => x.row !== it.row);
+      const q = loadJSON('queue', []).filter((x) => !(x.action === 'toggleSpesa' && x.row === it.row));
       try {
         const r = await call(payload);
         if (!r.ok) setStatus('Errore: ' + r.error, 'error');
@@ -272,7 +272,50 @@ function buildPreps() {
   });
 }
 
+// Se il foglio ha la scheda Preparazione, il piano scritto lì ha la precedenza sul calcolo automatico.
+function renderPiano() {
+  const plan = state.data.preparazione;
+  $('#prep-intro').textContent = 'Il piano della settimana dalla scheda Preparazione del foglio. Spunta ogni passo quando è fatto.';
+  const box = $('#preps');
+  box.innerHTML = '';
+  plan.forEach((p, i) => {
+    const el = document.createElement('article');
+    el.className = 'card prep' + (p.fatto ? ' done' : '');
+    el.innerHTML = `<div class="prep-head">
+        <div class="prep-num">${i + 1}</div>
+        <div class="prep-title"><div class="meal-label">${esc(p.quando)}</div><h2>${esc(p.cosa)}</h2>
+          ${p.tempo ? `<div class="meta">Tempo: ${esc(p.tempo)}</div>` : ''}</div>
+        <input type="checkbox" class="prep-done" aria-label="Fatto" ${p.fatto ? 'checked' : ''}>
+      </div>
+      ${p.porzioni ? `<h3>Porzioni</h3><p>${esc(p.porzioni)}</p>` : ''}
+      ${p.come ? `<h3>Come fare</h3><p>${esc(p.come)}</p>` : ''}`;
+    $('.prep-done', el).addEventListener('change', async (e) => {
+      p.fatto = e.target.checked;
+      el.classList.toggle('done', p.fatto);
+      saveJSON('data', state.data);
+      const payload = { action: 'togglePrep', row: p.row, cosa: p.cosa, fatto: p.fatto, id: uid() };
+      try {
+        const r = await call(payload);
+        if (!r.ok) setStatus('Errore: ' + r.error, 'error');
+      } catch (err) {
+        if (err instanceof TypeError) {
+          const q = loadJSON('queue', []).filter((x) => !(x.action === 'togglePrep' && x.row === p.row));
+          q.push(payload);
+          saveJSON('queue', q);
+          updateQueueInfo();
+        } else setStatus('Risposta non valida dallo script', 'error');
+      }
+    });
+    box.appendChild(el);
+  });
+  const note = document.createElement('p');
+  note.className = 'muted';
+  note.textContent = 'Ingredienti e procedimento di ogni piatto sono nella scheda Ricette.';
+  box.appendChild(note);
+}
+
 function renderCucina() {
+  if (state.data.preparazione && state.data.preparazione.length) { renderPiano(); return; }
   const preps = buildPreps();
   const weekKey = 'prep_' + state.data.menu.map((d) => d.pranzo + d.cena).join('|');
   const done = loadJSON(weekKey, {});

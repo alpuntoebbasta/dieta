@@ -1,6 +1,6 @@
 // Tiene in cache i file dell'app, così si apre anche senza rete.
 // Cambia VERSION a ogni modifica dei file per far scaricare la versione nuova.
-const VERSION = 'cucina-v2';
+const VERSION = 'cucina-v3';
 const FILES = [
   './',
   'index.html',

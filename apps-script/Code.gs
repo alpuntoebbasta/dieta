@@ -28,6 +28,7 @@ function handle_(p) {
     switch (p.action) {
       case 'data': return out_({ ok: true, data: data_() });
       case 'toggleSpesa': return out_(toggleSpesa_(p));
+      case 'togglePrep': return out_(togglePrep_(p));
       default: return out_({ ok: false, error: 'Azione sconosciuta' });
     }
   } catch (err) {
@@ -91,7 +92,29 @@ function data_() {
     };
   }).filter(function (r) { return r.prodotto; });
 
-  return { ricette: ricette, menu: menu, spesa: spesa };
+  // Preparazione (facoltativa): A Quando, B Cosa prepari, C Porzioni, D Tempo, E Come organizzarti, F Fatto.
+  let preparazione = [];
+  if (book_().getSheetByName('Preparazione')) {
+    preparazione = values_('Preparazione').map(function (r, i) {
+      return {
+        row: i + 2, quando: str_(r[0]), cosa: str_(r[1]), porzioni: str_(r[2]),
+        tempo: str_(r[3]), come: str_(r[4]), fatto: r[5] === true
+      };
+    }).filter(function (r) { return r.quando || r.cosa; });
+  }
+
+  return { ricette: ricette, menu: menu, spesa: spesa, preparazione: preparazione };
+}
+
+function togglePrep_(p) {
+  const sh = book_().getSheetByName('Preparazione');
+  const row = Number(p.row);
+  if (!sh || !(row >= 2)) return { ok: false, error: 'Riga non valida' };
+  if (str_(sh.getRange(row, 2).getValue()) !== p.cosa) {
+    return { ok: false, error: 'Le preparazioni sono cambiate: ricarica' };
+  }
+  sh.getRange(row, 6).setValue(p.fatto === true);
+  return { ok: true };
 }
 
 function toggleSpesa_(p) {
